@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checklist — Cláusula 15.1 Locatária</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222;
+    --border: #2e2e2e; --accent: #f0a500;
+    --green: #22c55e; --green-dim: rgba(34,197,94,0.09);
+    --text: #e8e8e8; --muted: #666; --danger: #ef4444;
+    --blue: #3b82f6; --blue-dim: rgba(59,130,246,0.10);
+    --obs: #a78bfa; --obs-dim: rgba(167,139,250,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; padding: 2rem 1rem 5rem; }
+
+  header { max-width: 840px; margin: 0 auto 2rem; border-left: 4px solid var(--accent); padding-left: 1.25rem; }
+  .tag { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--accent); letter-spacing: .15em; text-transform: uppercase; margin-bottom: .4rem; }
+  header h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-bottom: .4rem; }
+  header p  { font-size: .85rem; color: var(--muted); line-height: 1.5; }
+
+  .progress-bar-wrap { max-width: 840px; margin: 0 auto 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: .9rem 1.25rem; display: flex; align-items: center; gap: 1.25rem; }
+  .progress-label { font-family: 'IBM Plex Mono', monospace; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .bar-outer { flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .bar-inner  { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; width: 0%; }
+  .bar-inner.complete { background: var(--green); }
+  .count-display { font-family: 'IBM Plex Mono', monospace; font-size: .8rem; color: var(--text); white-space: nowrap; }
+
+  .checklist { max-width: 840px; margin: 0 auto; display: flex; flex-direction: column; gap: .5rem; }
+
+  .item { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; transition: border-color .2s; }
+  .item:hover:not(.checked) { border-color: #3a3a3a; }
+  .item.checked { background: var(--green-dim); border-color: var(--green); }
+  .item.has-evidence:not(.checked) { border-color: var(--blue); }
+
+  /* Row: checkbox + text */
+  .item-row { display: flex; align-items: flex-start; gap: 1rem; padding: .85rem 1rem; cursor: pointer; user-select: none; }
+  .checkbox { flex-shrink: 0; width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 4px; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: border-color .2s, background .2s; }
+  .item-row:hover .checkbox { border-color: var(--accent); }
+  .item.checked .checkbox { background: var(--green); border-color: var(--green); }
+  .checkmark { display: none; color: #fff; font-size: 12px; font-weight: 700; }
+  .item.checked .checkmark { display: block; }
+  .item-number { font-family: 'IBM Plex Mono', monospace; font-size: .65rem; color: var(--muted); flex-shrink: 0; padding-top: 3px; width: 1.5rem; text-align: right; }
+  .item-text { font-size: .88rem; line-height: 1.45; color: var(--text); flex: 1; }
+  .item.checked .item-text { text-decoration: line-through; color: var(--muted); }
+  .note { font-size: .72rem; color: var(--accent); font-style: italic; margin-top: 2px; display: block; }
+
+  /* Evidence + obs zone */
+  .bottom-zone { border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0; }
+
+  /* Obs row */
+  .obs-row { display: flex; align-items: flex-start; gap: .6rem; padding: .55rem 1rem; background: var(--surface2); border-bottom: 1px solid var(--border); }
+  .obs-label { font-family: 'IBM Plex Mono', monospace; font-size: .65rem; color: var(--obs); white-space: nowrap; padding-top: 6px; flex-shrink: 0; }
+  .obs-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: .82rem;
+    line-height: 1.45; resize: none; min-height: 32px;
+    placeholder-color: var(--muted);
+  }
+  .obs-input::placeholder { color: var(--muted); font-style: italic; }
+  .obs-input:focus { background: rgba(167,139,250,0.05); border-radius: 3px; }
+
+  /* Evidence row */
+  .evidence-row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .6rem 1rem; }
+  .upload-btn { display: inline-flex; align-items: center; gap: .4rem; background: transparent; border: 1px dashed var(--border); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: .7rem; padding: .32rem .7rem; border-radius: 4px; cursor: pointer; transition: border-color .2s, color .2s; white-space: nowrap; }
+  .upload-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .upload-btn.active { border-color: var(--blue); color: var(--blue); border-style: solid; }
+  .thumb-wrap { position: relative; display: inline-block; }
+  .thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 2px solid var(--blue); display: block; cursor: pointer; }
+  .thumb:hover { opacity: .8; }
+  .thumb-remove { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--danger); color: #fff; font-size: 9px; font-weight: 700; line-height: 16px; text-align: center; cursor: pointer; display: none; }
+  .thumb-wrap:hover .thumb-remove { display: block; }
+  .evidence-tag { font-family: 'IBM Plex Mono', monospace; font-size: .65rem; color: var(--blue); background: var(--blue-dim); padding: 2px 6px; border-radius: 3px; }
+  .no-evidence-note { font-size: .72rem; color: var(--muted); font-family: monospace; }
+
+  /* Action bar */
+  .action-bar { max-width: 840px; margin: 1.5rem auto 0; display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  .pdf-btn { background: var(--accent); color: #111; border: none; font-family: 'IBM Plex Mono', monospace; font-size: .8rem; font-weight: 600; padding: .65rem 1.4rem; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: .5rem; transition: opacity .2s; }
+  .pdf-btn:hover { opacity: .85; }
+  .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: .75rem; padding: .6rem 1.2rem; border-radius: 4px; cursor: pointer; transition: border-color .2s, color .2s; }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .complete-banner { display: none; max-width: 840px; margin: 1rem auto 0; background: var(--green-dim); border: 1px solid var(--green); border-radius: 6px; padding: .85rem 1.25rem; text-align: center; font-size: .9rem; color: var(--green); font-weight: 600; }
+  .complete-banner.show { display: block; }
+
+  /* ── Print-only elements hidden on screen ── */
+  .print-header  { display: none; }
+  .annex-section { display: none; }
+  .print-obs-line { display: none; }
+
+  /* ════════════════════════════════════════════
+     PRINT / PDF
+  ════════════════════════════════════════════ */
+  @media print {
+    @page { size: A4; margin: 16mm 20mm; }
+
+    body { background: #fff !important; color: #000 !important; font-family: 'IBM Plex Sans', Arial, sans-serif !important; padding: 0 !important; }
+
+    header, .progress-bar-wrap, .action-bar, .complete-banner,
+    .bottom-zone, .thumb-remove { display: none !important; }
+
+    /* ── Checklist page ── */
+    .checklist { max-width: 100% !important; gap: 0 !important; margin: 0 !important; }
+
+    .print-header { display: block !important; margin-bottom: 11pt; }
+    .print-header h2 { font-size: 11.5pt; font-weight: 700; border-bottom: 1.5pt solid #000; padding-bottom: 4pt; margin-bottom: 3pt; }
+    .print-header .ph-meta { font-size: 7pt; color: #555; display: flex; justify-content: space-between; }
+
+    .item { background: #fff !important; border: 1px solid #ccc !important; border-radius: 3pt !important; overflow: visible !important; break-inside: avoid; margin-bottom: 3pt !important; }
+    .item.checked { background: #f0fdf4 !important; border-color: #86efac !important; }
+    .item.has-evidence:not(.checked) { border-color: #93c5fd !important; }
+    .item-row { padding: 4pt 6pt !important; cursor: default !important; gap: 7pt !important; }
+    .checkbox { border: 1.5px solid #999 !important; border-radius: 2px !important; width: 11pt !important; height: 11pt !important; background: #fff !important; flex-shrink: 0 !important; }
+    .item.checked .checkbox { background: #22c55e !important; border-color: #22c55e !important; }
+    .checkmark { color: #fff !important; font-size: 7pt !important; }
+    .item-number { font-size: 7pt !important; color: #aaa !important; padding-top: 1pt !important; }
+    .item-text { font-size: 9pt !important; color: #000 !important; text-decoration: none !important; }
+    .item.checked .item-text { text-decoration: line-through !important; color: #777 !important; }
+    .note { font-size: 7pt !important; color: #b07800 !important; }
+
+    /* OBS line shown in print under each item */
+    .print-obs-line {
+      display: block !important;
+      font-size: 7.5pt;
+      color: #333;
+      padding: 2pt 6pt 4pt 26pt;
+      line-height: 1.4;
+    }
+    .print-obs-line .obs-kw { font-weight: 700; color: #5b21b6; }
+    .print-obs-line .img-ref { color: #1d4ed8; font-family: monospace; font-size: 7pt; margin-left: 4pt; }
+
+    /* ── Annex pages ── */
+    .annex-section { display: block !important; }
+
+    .annex-page {
+      page-break-before: always;
+      display: block !important;
+    }
+    .annex-page-header {
+      border-bottom: 1.5pt solid #000;
+      padding-bottom: 5pt; margin-bottom: 8pt;
+      display: flex; justify-content: space-between; align-items: baseline;
+    }
+    .annex-page-title { font-family: 'IBM Plex Mono', monospace; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .annex-page-sub   { font-size: 7pt; color: #666; font-family: monospace; }
+
+    .annex-grid {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr 1fr !important;
+      gap: 6mm !important;
+    }
+    .annex-cell {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 3pt;
+    }
+    .annex-cell-img {
+      width: 100%; height: 48mm;
+      object-fit: cover;
+      border: 1px solid #ccc;
+      display: block;
+    }
+    .annex-cell-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.5pt; font-weight: 700; color: #111;
+    }
+    .annex-cell-desc {
+      font-size: 6.5pt; color: #444; line-height: 1.3;
+    }
+    .annex-cell-obs {
+      font-size: 6pt; color: #5b21b6; font-style: italic; line-height: 1.3;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Cláusula 15.1 — Ajustes da Locatária</div>
+  <h1>Checklist de Pendências</h1>
+  <p>Itens a serem regularizados em até <strong>12 meses</strong> da data de início de vigência (item III.1). Marque, registre observações e anexe evidências fotográficas.</p>
+</header>
+
+<div class="progress-bar-wrap">
+  <span class="progress-label">Progresso</span>
+  <div class="bar-outer"><div class="bar-inner" id="progressBar"></div></div>
+  <span class="count-display" id="countDisplay">0 / 21</span>
+</div>
+
+<!-- Print-only header -->
+<div class="print-header">
+  <h2>Checklist de Pendências — Cláusula 15.1 (Locatária)</h2>
+  <div class="ph-meta">
+    <span>Prazo: 12 meses a partir do início da vigência (item III.1)</span>
+    <span>Emitido em: <span id="printDate"></span></span>
+  </div>
+</div>
+
+<div class="checklist" id="checklist"></div>
+
+<!-- Annex pages injected here before print -->
+<div class="annex-section" id="annexSection"></div>
+
+<div class="action-bar">
+  <button class="pdf-btn" onclick="exportPDF()">⬇ Exportar PDF</button>
+  <button class="reset-btn" onclick="resetAll()">↺ Reiniciar checklist</button>
+</div>
+<div class="complete-banner" id="completeBanner">✅ Todos os 21 itens concluídos — Cláusula 15.1 regularizada!</div>
+
+<div id="fileInputs" style="display:none"></div>
+
+<script>
+const ITEMS = [
+  { n:  1, text: "Iluminação de emergência e limpeza dos bicos de SPK" },
+  { n:  2, text: "Fiação improvisada fora da Infra" },
+  { n:  3, text: "Limpeza do quadro de energia, providenciar aterramento e proteção" },
+  { n:  4, text: "Atualização Layout", note: "No decorrer da vigência do contrato" },
+  { n:  5, text: "Sinalização do quadro de energia e sinalização para acionamento manual" },
+  { n:  6, text: "Correção do Dreno da rede SPK" },
+  { n:  7, text: "Sinalização fora da norma" },
+  { n:  8, text: "Luminárias sem proteção" },
+  { n:  9, text: "Pendências de sinalização de rota de fuga" },
+  { n: 10, text: "Rachaduras na parede", note: "Reforma loja no decorrer da vigência" },
+  { n: 11, text: "Casa de Máquina com pendência de iluminação de emergência" },
+  { n: 12, text: "Rede de ventilação danificada", note: "Reforma loja no decorrer da vigência" },
+  { n: 13, text: "Junção de exaustor com duto inadequado" },
+  { n: 14, text: "Manutenção do isolamento dos dutos" },
+  { n: 15, text: "Caixa de ventilação operando de forma incorreta — limpeza e correias necessárias" },
+  { n: 16, text: "Limpeza dos dutos" },
+  { n: 17, text: "Tampão para dreno do exaustor" },
+  { n: 18, text: "Manutenção na Solenóide" },
+  { n: 19, text: "Intertravamento do exaustor ao damper de fusível térmico pelo fim de curso" },
+  { n: 20, text: "Proteção de SPK" },
+  { n: 21, text: "Bicos de SPK com ampola vermelha" },
+];
+const TOTAL = ITEMS.length;
+
+// state[n] = { checked, img, imgName, obs }
+let state = {};
+
+function init() {
+  try { state = JSON.parse(localStorage.getItem('cl151_v3') || '{}'); } catch(e) {}
+  ITEMS.forEach(i => {
+    if (!state[i.n]) state[i.n] = { checked: false, img: null, imgName: '', obs: '' };
+    else if (!('obs' in state[i.n])) state[i.n].obs = '';
+  });
+  renderAll();
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('pt-BR');
+}
+
+function persist() {
+  try { localStorage.setItem('cl151_v3', JSON.stringify(state)); } catch(e) {}
+}
+
+/* ── build foto index map: itemN → "Imagem Xa" where X=sequential ── */
+function buildFotoMap() {
+  const map = {};
+  let seq = 0;
+  ITEMS.forEach(item => { if (state[item.n] && state[item.n].img) { seq++; map[item.n] = seq; } });
+  return map;
+}
+
+function renderAll() {
+  const cl = document.getElementById('checklist');
+  const fi = document.getElementById('fileInputs');
+  cl.innerHTML = ''; fi.innerHTML = '';
+
+  const fotoMap = buildFotoMap();
+
+  ITEMS.forEach(item => {
+    const s = state[item.n];
+    const fotoIdx = fotoMap[item.n];
+    const imgRef = fotoIdx ? `Imagem ${fotoIdx}` : '';
+
+    const div = document.createElement('div');
+    div.className = ['item', s.checked ? 'checked' : '', s.img ? 'has-evidence' : ''].filter(Boolean).join(' ');
+    div.id = 'item-' + item.n;
+
+    /* -- print OBS line (hidden on screen, shown in print) -- */
+    let printObsHtml = '';
+    if (s.obs || s.img) {
+      let parts = [];
+      if (s.obs) parts.push(escHtml(s.obs));
+      if (s.img) parts.push(`<span class="img-ref">(${imgRef} — ver Anexo)</span>`);
+      printObsHtml = `<div class="print-obs-line"><span class="obs-kw">OBS:</span> ${parts.join(' ')}</div>`;
+    }
+
+    div.innerHTML = `
+      <div class="item-row" onclick="toggle(${item.n})">
+        <div class="checkbox"><span class="checkmark">✓</span></div>
+        <span class="item-number">${String(item.n).padStart(2,'0')}</span>
+        <div class="item-text">
+          ${escHtml(item.text)}
+          ${item.note ? `<span class="note">⟶ ${escHtml(item.note)}</span>` : ''}
+        </div>
+      </div>
+      ${printObsHtml}
+      <div class="bottom-zone">
+        <div class="obs-row">
+          <span class="obs-label">OBS</span>
+          <textarea class="obs-input" rows="1" placeholder="Adicione uma observação sobre este item..."
+            id="obs-${item.n}"
+            onchange="saveObs(${item.n})"
+            oninput="autoResize(this)"
+          >${escHtml(s.obs || '')}</textarea>
+        </div>
+        <div class="evidence-row">
+          <button class="upload-btn ${s.img ? 'active' : ''}" onclick="triggerUpload(${item.n})">
+            ${s.img ? '📷 Trocar foto' : '📷 Anexar evidência'}
+          </button>
+          ${s.img ? `
+            <div class="thumb-wrap">
+              <img class="thumb" src="${s.img}" onclick="openPreview(${item.n})" title="Visualizar foto">
+              <div class="thumb-remove" onclick="removeImg(${item.n},event)">✕</div>
+            </div>
+            <span class="evidence-tag">📎 ${imgRef} — ${escHtml(s.imgName || 'imagem')}</span>
+          ` : `<span class="no-evidence-note">Nenhuma evidência anexada</span>`}
+        </div>
+      </div>`;
+
+    cl.appendChild(div);
+
+    // auto-resize textarea after render
+    setTimeout(() => {
+      const ta = document.getElementById('obs-' + item.n);
+      if (ta) autoResize(ta);
+    }, 0);
+
+    // file input
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'file-' + item.n;
+    inp.onchange = (e) => handleFile(item.n, e);
+    fi.appendChild(inp);
+  });
+
+  updateProgress();
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+/* ── actions ── */
+function toggle(n) {
+  state[n].checked = !state[n].checked;
+  persist();
+  const el = document.getElementById('item-' + n);
+  el.classList.toggle('checked', state[n].checked);
+  updateProgress();
+}
+
+function saveObs(n) {
+  const ta = document.getElementById('obs-' + n);
+  if (!ta) return;
+  state[n].obs = ta.value;
+  persist();
+  // update print-obs-line without full re-render
+  const fotoMap = buildFotoMap();
+  const s = state[n];
+  const fotoIdx = fotoMap[n];
+  const imgRef = fotoIdx ? `Imagem ${fotoIdx}` : '';
+  const item = ITEMS.find(i => i.n === n);
+  const parent = document.getElementById('item-' + n);
+  let existing = parent.querySelector('.print-obs-line');
+  if (s.obs || s.img) {
+    let parts = [];
+    if (s.obs) parts.push(escHtml(s.obs));
+    if (s.img) parts.push(`<span class="img-ref">(${imgRef} — ver Anexo)</span>`);
+    const html = `<span class="obs-kw">OBS:</span> ${parts.join(' ')}`;
+    if (existing) { existing.innerHTML = html; }
+    else {
+      const d = document.createElement('div');
+      d.className = 'print-obs-line'; d.innerHTML = html;
+      parent.querySelector('.item-row').after(d);
+    }
+  } else {
+    if (existing) existing.remove();
+  }
+}
+
+function triggerUpload(n) { document.getElementById('file-' + n).click(); }
+
+function handleFile(n, e) {
+  const file = e.target.files[0]; if (!file) return;
+  const fr = new FileReader();
+  fr.onload = ev => {
+    state[n].img = ev.target.result;
+    state[n].imgName = file.name;
+    persist(); renderAll();
+  };
+  fr.readAsDataURL(file);
+}
+
+function removeImg(n, e) {
+  e.stopPropagation();
+  if (!confirm(`Remover evidência do item ${n}?`)) return;
+  state[n].img = null; state[n].imgName = '';
+  persist(); renderAll();
+}
+
+function openPreview(n) {
+  const item = ITEMS.find(i => i.n === n);
+  const fotoMap = buildFotoMap();
+  const w = window.open('');
+  w.document.write(`<html><head><title>Evidência Item ${n}</title></head>
+    <body style="margin:0;background:#0a0a0a;display:flex;flex-direction:column;align-items:center;padding:24px">
+    <p style="color:#999;font-family:monospace;font-size:12px;margin-bottom:12px;text-align:center">
+      ${escHtml(fotoMap[n] ? 'Imagem ' + fotoMap[n] : '')} — Item ${String(n).padStart(2,'0')}: ${escHtml(item.text)}</p>
+    <img src="${state[n].img}" style="max-width:100%;max-height:88vh;object-fit:contain;border:1px solid #222">
+    </body></html>`);
+}
+
+function updateProgress() {
+  const checked = ITEMS.filter(i => state[i.n] && state[i.n].checked).length;
+  const pct = Math.round((checked / TOTAL) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressBar').classList.toggle('complete', checked === TOTAL);
+  document.getElementById('countDisplay').textContent = checked + ' / ' + TOTAL;
+  document.getElementById('completeBanner').classList.toggle('show', checked === TOTAL);
+}
+
+function resetAll() {
+  if (!confirm('Reiniciar todos os itens, observações e evidências?')) return;
+  ITEMS.forEach(i => { state[i.n] = { checked: false, img: null, imgName: '', obs: '' }; });
+  persist(); renderAll();
+}
+
+/* ── PDF EXPORT ── */
+function exportPDF() {
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('pt-BR');
+
+  const fotoMap = buildFotoMap();
+  const annex = document.getElementById('annexSection');
+  annex.innerHTML = '';
+
+  // Collect all items that have images
+  const withImg = ITEMS.filter(item => state[item.n] && state[item.n].img);
+  if (withImg.length === 0) { window.print(); return; }
+
+  const PER_PAGE = 6;
+  const totalPages = Math.ceil(withImg.length / PER_PAGE);
+
+  for (let p = 0; p < totalPages; p++) {
+    const slice = withImg.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
+    const page = document.createElement('div');
+    page.className = 'annex-page';
+
+    const from = fotoMap[slice[0].n];
+    const to   = fotoMap[slice[slice.length - 1].n];
+    const rangeLabel = from === to ? `Imagem ${from}` : `Imagens ${from}–${to}`;
+
+    let cellsHtml = slice.map(item => {
+      const s = state[item.n];
+      const fotoIdx = fotoMap[item.n];
+      return `
+        <div class="annex-cell">
+          <img class="annex-cell-img" src="${s.img}" alt="Imagem ${fotoIdx}">
+          <div class="annex-cell-label">Imagem ${fotoIdx} — Item ${String(item.n).padStart(2,'0')}</div>
+          <div class="annex-cell-desc">${escHtml(item.text)}</div>
+          ${s.obs ? `<div class="annex-cell-obs">OBS: ${escHtml(s.obs)}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    page.innerHTML = `
+      <div class="annex-page-header">
+        <span class="annex-page-title">Anexo de Evidências — ${rangeLabel}</span>
+        <span class="annex-page-sub">Página ${p + 1} de ${totalPages} · Checklist Cláusula 15.1</span>
+      </div>
+      <div class="annex-grid">${cellsHtml}</div>
+    `;
+    annex.appendChild(page);
+  }
+
+  window.print();
+}
+
+init();
+</script>
+</body>
+</html>
